@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>THE MULTIVERSE FIGHTS — Ultimate 3D Action Arena</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b14'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23f59e0b' stroke-width='5'/%3E%3Cpath d='M22 42 L32 18 L42 42 Z' fill='%230ea5e9'/%3E%3C/svg%3E" />
+  <meta name="description" content="Jogo de combate 3D multiversal com 90 personagens icônicos, 10 habilidades exclusivas por lutador, transformações, 10 arenas destrutíveis e 10 chefes épicos." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <!-- Primary 3D WebGL Viewport -->
+  <canvas id="game-canvas" aria-label="The Multiverse Fights 3D Arena"></canvas>
+
+  <!-- Floating Damage & Status Numbers Layer -->
+  <div id="floating-combat-layer" class="floating-layer" aria-hidden="true"></div>
+
+  <!-- ====================================================================== -->
+  <!-- MAIN MENU & MULTIVERSE HUB SCREEN                                       -->
+  <!-- ====================================================================== -->
+  <main id="hub-screen" class="hub-screen">
+    <header class="hub-topbar">
+      <div class="brand-lockup">
+        <h1 class="brand-title">THE MULTIVERSE FIGHTS</h1>
+        <span id="version-badge" class="version-tag" title="Toque 5x ou clique em Dev Menu para ferramentas de estúdio">ULTIMATE EDITION • 3D ENGINE</span>
+      </div>
+
+      <div class="profile-strip">
+        <div class="currency-chip" title="Nível da Conta e Experiência">
+          <span class="chip-label">NÍVEL</span>
+          <strong id="ui-account-level">1</strong>
+          <div class="xp-mini-bar"><div id="ui-xp-fill" class="xp-mini-fill"></div></div>
+        </div>
+        <div class="currency-chip coins" title="Moedas Multiversais">
+          <span class="chip-label">CRÉDITOS</span>
+          <strong id="ui-account-coins">950</strong>
+        </div>
+        <button id="open-progression-btn" class="btn-top">Missões &amp; Inventário</button>
+        <button id="open-settings-btn" class="btn-top">Câmera, FOV &amp; Áudio</button>
+        <a id="download-offline-btn" href="./THE_MULTIVERSE_FIGHTS_OFFLINE.html" download="THE_MULTIVERSE_FIGHTS_OFFLINE.html" class="btn-top" style="text-decoration:none;background:#16a34a;border-color:#22c55e;color:#fff">⬇ Baixar Offline</a>
+        <button id="open-devmenu-btn" class="btn-top dev-trigger">Dev Menu (40)</button>
+      </div>
+    </header>
+
+    <!-- Hub Navigation Tabs: Character Selection | Arena & Game Mode -->
+    <div class="hub-workspace">
+      <!-- LEFT COLUMN: 165-CHARACTER ROSTER BROWSER -->
+      <section class="roster-panel" aria-label="Seleção de Personagens">
+        <div class="roster-controls">
+          <div class="search-row">
+            <input id="roster-search" type="search" placeholder="Pesquisar 165 heróis e deuses (ex: Doutor Destino, Galactus, Darkseid, Bills, Sukuna, Yhwach)..." />
+            <button id="filter-favorites-btn" class="btn-fav-filter" title="Filtrar Favoritos">★ Favoritos</button>
+          </div>
+          <div id="universe-tabs" class="universe-tabs" role="tablist"></div>
+          <div class="roster-meta-row">
+            <span id="roster-count-label">165 Personagens</span>
+            <span id="unlocked-count-label">Desbloqueados: 39/165</span>
+          </div>
+        </div>
+
+        <div id="roster-grid" class="roster-grid"></div>
+      </section>
+
+      <!-- CENTER COLUMN: INTERACTIVE 3D CHARACTER SHOWCASE & SKINS -->
+      <section class="showcase-panel" aria-label="Visualização 3D do Personagem">
+        <div class="showcase-viewport-wrap">
+          <canvas id="preview-canvas" width="460" height="460"></canvas>
+          <div class="showcase-hint">Arraste para girar 360°</div>
+          <button id="toggle-fav-char-btn" class="btn-star-char" title="Marcar como Favorito">★</button>
+          <div id="char-locked-badge" class="locked-overlay hidden">
+            <span>PERSONAGEM BLOQUEADO</span>
+            <strong id="char-unlock-price">300 Créditos</strong>
+          </div>
+        </div>
+
+        <!-- Selectable 3D Skins Strip -->
+        <div class="skin-picker-box">
+          <div class="skin-picker-head">
+            <span>SKIN / TRAJE:</span>
+            <strong id="active-skin-name">Traje Clássico Original</strong>
+          </div>
+          <div id="skin-swatches-row" class="skin-swatches-row"></div>
+        </div>
+
+        <div class="showcase-actions-bar">
+          <button id="demo-skill-btn" class="btn-secondary">Demonstrar Habilidade 3D</button>
+          <button id="demo-transform-btn" class="btn-secondary">Testar Transformação</button>
+          <button id="upgrade-char-btn" class="btn-secondary">Evoluir Nv.<span id="char-lvl-badge">1</span></button>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: CHARACTER ATTRIBUTES, 10 POWERS, MODE & ARENA LAUNCHER -->
+      <section class="inspector-panel" aria-label="Detalhes, Poderes e Modos de Jogo">
+        <div class="char-header-card">
+          <div class="char-title-row">
+            <span id="info-char-universe" class="universe-pill">Marvel</span>
+            <span id="info-char-style" class="style-pill">Combate Aéreo</span>
+          </div>
+          <h2 id="info-char-name">Homem de Ferro</h2>
+          <p id="info-char-desc" class="char-desc"></p>
+        </div>
+
+        <!-- 5 Core Attributes Bars -->
+        <div class="attributes-box">
+          <div class="attr-row"><span>Vida</span><div class="attr-bar"><i id="bar-stat-hp"></i></div><strong id="val-stat-hp">620</strong></div>
+          <div class="attr-row"><span>Energia</span><div class="attr-bar"><i id="bar-stat-en"></i></div><strong id="val-stat-en">130</strong></div>
+          <div class="attr-row"><span>Velocidade</span><div class="attr-bar"><i id="bar-stat-spd"></i></div><strong id="val-stat-spd">92</strong></div>
+          <div class="attr-row"><span>Força</span><div class="attr-bar"><i id="bar-stat-str"></i></div><strong id="val-stat-str">86</strong></div>
+          <div class="attr-row"><span>Defesa</span><div class="attr-bar"><i id="bar-stat-def"></i></div><strong id="val-stat-def">88</strong></div>
+        </div>
+
+        <!-- 10 Unique Powers List (Click any skill to preview it on the 3D character!) -->
+        <div class="powers-box">
+          <div class="section-subhead">
+            <h3>10 Habilidades Exclusivas</h3>
+            <span>Toque para demonstrar</span>
+          </div>
+          <div id="info-skills-list" class="skills-scroll-list"></div>
+        </div>
+
+        <!-- Mode & Arena Selector + Launch CTA -->
+        <div class="match-config-box">
+          <div class="config-selectors">
+            <label>
+              <span>Modo de Jogo (6 Modos)</span>
+              <select id="select-game-mode"></select>
+            </label>
+            <label>
+              <span>Arena Dimensional (10 Arenas)</span>
+              <select id="select-arena"></select>
+            </label>
+          </div>
+
+          <button id="launch-match-btn" class="btn-launch">
+            SELECIONAR &amp; ENTRAR NA ARENA
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ====================================================================== -->
+  <!-- CINEMATIC CHARACTER PRESENTATION INTRO BANNER                          -->
+  <!-- ====================================================================== -->
+  <div id="cinematic-intro-overlay" class="cinematic-overlay hidden" aria-live="polite">
+    <div class="cinematic-card">
+      <span id="cinematic-universe" class="cinematic-uni">UNIVERSO MARVEL</span>
+      <h2 id="cinematic-name">HOMEM DE FERRO</h2>
+      <p id="cinematic-subtitle">RUPTURA DIMENSIONAL DETECTADA • PREPARANDO QUEDA ORBITAL</p>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- IN-GAME COMBAT HUD & MOBILE MULTI-TOUCH CONTROLS                       -->
+  <!-- ====================================================================== -->
+  <div id="combat-hud" class="combat-hud hidden">
+    <!-- Top Combat Status Bar -->
+    <div class="hud-top">
+      <!-- Player Vitals -->
+      <div class="vitals-card">
+        <div class="vitals-header">
+          <strong id="hud-char-name">Homem de Ferro</strong>
+          <span id="hud-form-badge" class="form-badge">FORMA BASE</span>
+        </div>
+        <div class="vital-track hp-track">
+          <div id="hud-hp-fill" class="vital-fill"></div>
+          <span id="hud-hp-text">620 / 620</span>
+        </div>
+        <div class="vital-track energy-track">
+          <div id="hud-energy-fill" class="vital-fill"></div>
+          <span id="hud-energy-text">130 / 130</span>
+        </div>
+        <div class="vital-track stamina-track">
+          <div id="hud-stamina-fill" class="vital-fill"></div>
+        </div>
+      </div>
+
+      <!-- Wave / Mode Objective Center Indicator -->
+      <div class="wave-status-card">
+        <span id="hud-mode-label" class="mode-tag">SURVIVAL MODE</span>
+        <strong id="hud-wave-label">ONDA 1</strong>
+        <span id="hud-enemies-count">Inimigos: 0</span>
+      </div>
+
+      <!-- Top-Right Quick Controls (Camera Switch, FOV/Camera Settings, Customize Controls, Dev Menu, Pause/Menu) -->
+      <div class="hud-quick-tools">
+        <button id="btn-camera-toggle" data-combat-btn="camera" class="hud-tool-btn" title="Alternar 3ª / 1ª Pessoa (V)">
+          Câmera: <strong id="hud-cam-label">3ªP</strong>
+        </button>
+        <button id="hud-camera-settings-btn" class="hud-tool-btn" title="Ajustar FOV, Distância da Câmera 3ªP e Sensibilidade da Tela">
+          FOV &amp; Distância
+        </button>
+        <button id="hud-customize-btn" class="hud-tool-btn" title="Reposicionar e Redimensionar Controles Mobile">
+          Layout HUD
+        </button>
+        <button id="hud-dev-btn" class="hud-tool-btn dev-trigger" title="Abrir Dev Menu (F2)">
+          Dev
+        </button>
+        <button id="hud-exit-btn" class="hud-tool-btn danger" title="Voltar ao Menu Principal">
+          Menu
+        </button>
+      </div>
+    </div>
+
+    <!-- HUD Layout Customization Toolbar -->
+    <div id="hud-editor-bar" class="hud-editor-bar hidden">
+      <span>Arraste os blocos de controle para reposicionar</span>
+      <label>Tamanho: <input id="hud-scale-slider" type="range" min="0.75" max="1.35" step="0.05" value="1" /></label>
+      <button id="hud-editor-reset" class="btn-secondary">Padrão</button>
+      <button id="hud-editor-save" class="btn-primary">Salvar Layout</button>
+    </div>
+
+    <!-- Boss Health Bar (Multi-Phase) -->
+    <div id="boss-hud-card" class="boss-hud-card hidden">
+      <div class="boss-title-row">
+        <strong id="boss-hud-name">THANOS</strong>
+        <span id="boss-hud-phase">FASE 1/3</span>
+      </div>
+      <div class="boss-hp-track">
+        <div id="boss-hp-fill" class="boss-hp-fill"></div>
+      </div>
+    </div>
+
+    <!-- Center Reticle (First Person & Aim Assist) + Wave Banner + Combo Counter -->
+    <div id="aim-reticle" class="aim-reticle">+</div>
+
+    <div id="wave-banner" class="wave-banner hidden">
+      <h2 id="wave-banner-title">ONDA 1</h2>
+      <p id="wave-banner-sub">Invasão iniciada</p>
+    </div>
+
+    <div id="combo-counter" class="combo-counter hidden">
+      <strong id="combo-hits-num">12</strong>
+      <span>HITS COMBO!</span>
+    </div>
+
+    <!-- Hold-to-Charge Power Gauge (Blox-Fruits / Anime Style) -->
+    <div id="hold-charge-hud" class="hold-charge-hud hidden">
+      <span id="hold-charge-label">CARREGANDO PODER...</span>
+      <div class="hold-charge-track">
+        <div id="hold-charge-fill" class="hold-charge-fill"></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM LEFT: ANALOG VIRTUAL JOYSTICK -->
+    <div id="joystick-zone" class="joystick-zone" aria-label="Joystick Analógico">
+      <div id="joystick-base" class="joystick-base">
+        <div id="joystick-stick" class="joystick-stick"></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM CENTER: 8 MODULAR POWERS + ULTIMATE + TRANSFORMATION -->
+    <div id="powers-bar-cluster" class="powers-cluster" aria-label="Habilidades 1 a 8, Ultimate e Transformação">
+      <div class="powers-row">
+        <button id="btn-power-1" data-combat-btn="skill_0" class="skill-btn">
+          <svg viewBox="0 0 40 40"><circle class="cd-ring-fg" cx="20" cy="20" r="18"/></svg>
+          <span class="sk-key">P1</span><small class="sk-name" id="lbl-sk-0"></small><em class="cd-number"></em>
+        </button>
+        <button id="btn-power-2" data-combat-btn="skill_1" class="skill-btn">
+          <svg viewBox="0 0 40 40"><circle class="cd-ring-fg" cx="20" cy="20" r="18"/></svg>
+          <span class="sk-key">P2</span><small class="sk-name" id="lbl-sk-1"></small><em class="cd-number"></em>
+        </button>
+        <button id="btn-power-3" data-combat-btn="skill_2" class="skill-btn">
+          <svg viewBox="0 0 40 40"><circle class="cd-ring-fg" cx="20" cy="20" r="18"/></svg>
+          <span class="sk-key">P3</span><small class="sk-name" id="lbl-sk-2"></small><em class="cd-number"></em>
+        </button>
+        <button id="btn-power-4" data-combat-btn="skill_3" class="skill-btn">
+          <svg viewBox="0 0 40 40"><circle class="cd-ring-fg" cx="20" cy="20" r="18"/></svg>
+          <span class="sk-key">P4</span><small class="sk-name" id="lbl-sk-3"></small><em class="cd-number"></em>
+        </button>
+        <button id="btn-power-5" data-combat-btn="skill_4" class="skill-btn">
+          <svg viewBox="0 0 40 40"><circle class="cd-ring-fg" cx="20" cy="20" r="18"/></svg>
+          <span class="sk-key">P5</span><small class="sk-name" id="lbl-sk-4"></small><em class="cd-number"></em>
+        </button>
+        <button id="btn-power-6" data-combat-btn="skill_5" class="skill-btn">
+          <svg viewBox="0 0 40 40"><circle class="cd-ring-fg" cx="20" cy="20" r="18"/></svg>
+          <span class="sk-key">P6</span><small class="sk-name" id="lbl-sk-5"></small><em class="cd-number"></em>
+        </button>
+        <button id="btn-power-7" data-combat-btn="skill_6" class="skill-btn">
+          <svg viewBox="0 0 40 40"><circle class="cd-ring-fg" cx="20" cy="20" r="18"/></svg>
+          <span class="sk-key">P7</span><small class="sk-name" id="lbl-sk-6"></small><em class="cd-number"></em>
+        </button>
+        <button id="btn-power-8" data-combat-btn="skill_7" class="skill-btn">
+          <svg viewBox="0 0 40 40"><circle class="cd-ring-fg" cx="20" cy="20" r="18"/></svg>
+          <span class="sk-key">P8</span><small class="sk-name" id="lbl-sk-7"></small><em class="cd-number"></em>
+        </button>
+      </div>
+    </div>
+
+    <!-- BOTTOM RIGHT: CORE COMBAT ACTION PAD (Punch, Kick, Jump, Block, Dodge, Ultimate, Transform) -->
+    <div id="right-action-cluster" class="action-cluster" aria-label="Botões de Combate">
+      <button id="btn-ultimate" data-combat-btn="skill_8" class="act-btn ult-btn" title="Ultimate Supremo (R)">
+        <svg viewBox="0 0 40 40"><circle class="cd-ring-fg" cx="20" cy="20" r="18"/></svg>
+        <span>ULTIMATE</span><em class="cd-number"></em>
+      </button>
+      <button id="btn-transform" data-combat-btn="transform" class="act-btn transform-btn" title="Transformação (T)">
+        <span>FORMA</span>
+      </button>
+      <button id="btn-dodge" data-combat-btn="dodge" class="act-btn dodge-btn" title="Esquiva (Shift)">
+        <span>ESQUIVA</span>
+      </button>
+      <button id="btn-block" data-combat-btn="block" class="act-btn block-btn" title="Defesa / Contra-Ataque (F)">
+        <span>DEFESA</span>
+      </button>
+      <button id="btn-jump" data-combat-btn="jump" class="act-btn jump-btn" title="Pulo / Voo (Espaço)">
+        <span>PULO</span>
+      </button>
+      <button id="btn-kick" data-combat-btn="kick" class="act-btn kick-btn" title="Chute Giratório / Segure p/ Finalização (K)">
+        <svg viewBox="0 0 40 40"><circle class="cd-ring-fg" cx="20" cy="20" r="18"/></svg>
+        <span>CHUTE</span><em class="cd-number"></em>
+      </button>
+      <button id="btn-punch" data-combat-btn="punch" class="act-btn punch-btn" title="Soco Marcial / Segure p/ Pesado (J)">
+        <svg viewBox="0 0 40 40"><circle class="cd-ring-fg" cx="20" cy="20" r="18"/></svg>
+        <span>SOCO</span><em class="cd-number"></em>
+      </button>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- PROGRESSION, MISSIONS, ACHIEVEMENTS & RELIC INVENTORY MODAL            -->
+  <!-- ====================================================================== -->
+  <div id="progression-modal" class="modal-backdrop hidden" role="dialog" aria-label="Progressão e Inventário">
+    <div class="modal-card wide">
+      <header class="modal-header">
+        <h2>PROGRESSÃO, MISSÕES &amp; INVENTÁRIO</h2>
+        <button id="close-progression-btn" class="btn-icon">✕</button>
+      </header>
+      <div class="modal-grid-3">
+        <div>
+          <h3>Inventário de Relíquias (Até 3 Ativas)</h3>
+          <div id="relics-list" class="stack-list"></div>
+        </div>
+        <div>
+          <h3>Missões Multiversais</h3>
+          <div id="missions-list" class="stack-list"></div>
+        </div>
+        <div>
+          <h3>Conquistas &amp; Estatísticas</h3>
+          <div id="stats-summary-box" class="stats-summary"></div>
+          <div id="achievements-list" class="stack-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SETTINGS MODAL (CAMERA FOV/DISTANCE, QUALITY & CINEMATIC AUDIO MIXER)  -->
+  <!-- ====================================================================== -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-label="Configurações de Câmera, Gráficos e Áudio">
+    <div class="modal-card">
+      <header class="modal-header">
+        <h2>CÂMERA, FOV, GRÁFICOS &amp; ÁUDIO</h2>
+        <button id="close-settings-btn" class="btn-icon">✕</button>
+      </header>
+      <div class="settings-body">
+        <div class="setting-field">
+          <span>Campo de Visão (FOV): <strong id="lbl-cam-fov">68°</strong></span>
+          <input id="setting-fov" type="range" min="45" max="110" step="1" value="68" />
+        </div>
+        <div class="setting-field">
+          <span>Distância da Câmera (3ª Pessoa): <strong id="lbl-cam-dist">10.5m</strong></span>
+          <input id="setting-cam-dist" type="range" min="3.5" max="32" step="0.5" value="10.5" />
+        </div>
+        <div class="setting-field">
+          <span>Sensibilidade de Rotação da Tela (Toque / Mouse): <strong id="lbl-cam-sens">1.0x</strong></span>
+          <input id="setting-cam-sens" type="range" min="0.3" max="2.8" step="0.1" value="1.0" />
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border-subtle)" />
+
+        <label class="setting-field">
+          <span>Qualidade Gráfica (Otimização Mobile / Android)</span>
+          <select id="setting-quality">
+            <option value="low">Baixa (Celulares Básicos • Máx FPS)</option>
+            <option value="medium">Média (Android Intermediário • Equilibrado)</option>
+            <option value="high">Alta (Sombras Suaves + Partículas Completas)</option>
+            <option value="ultra">Ultra (Máxima Densidade &amp; Destruição)</option>
+          </select>
+        </label>
+
+        <div class="setting-field">
+          <span>Volume Geral: <strong id="lbl-vol-master">78%</strong></span>
+          <input id="vol-master" type="range" min="0" max="1" step="0.05" value="0.78" />
+        </div>
+        <div class="setting-field">
+          <span>Música (Menu / Combate / Chefes): <strong id="lbl-vol-music">36%</strong></span>
+          <input id="vol-music" type="range" min="0" max="1" step="0.05" value="0.36" />
+        </div>
+        <div class="setting-field">
+          <span>Efeitos Cinematográficos &amp; Explosões: <strong id="lbl-vol-sfx">80%</strong></span>
+          <input id="vol-sfx" type="range" min="0" max="1" step="0.05" value="0.80" />
+        </div>
+        <div class="setting-field">
+          <span>Sons de Interface: <strong id="lbl-vol-ui">60%</strong></span>
+          <input id="vol-ui" type="range" min="0" max="1" step="0.05" value="0.60" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- MATCH RESULT MODAL (VICTORY / DEFEAT SUMMARY)                          -->
+  <!-- ====================================================================== -->
+  <div id="match-result-modal" class="modal-backdrop hidden" role="dialog">
+    <div class="modal-card centered">
+      <h2 id="result-title">FIM DA BATALHA</h2>
+      <p id="result-subtitle"></p>
+      <div id="result-stats" class="stats-summary"></div>
+      <div class="result-actions">
+        <button id="result-retry-btn" class="btn-primary">Jogar Novamente</button>
+        <button id="result-hub-btn" class="btn-secondary">Seleção de Personagens</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEPARATE PROTECTED 40-FUNCTION DEV MENU CONTAINER -->
+  <div id="dev-menu-root"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
